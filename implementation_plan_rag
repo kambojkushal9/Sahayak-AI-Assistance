@@ -1,0 +1,429 @@
+# Government Scheme Eligibility AI Assistant — Implementation Plan
+
+## Overview
+
+Build an intelligent, production-ready system that helps Indian citizens discover and check eligibility for government schemes using **Agentic AI + RAG architecture**. The system will use a conversational interface, retrieve scheme data from a local FAISS vector store, and provide explainable eligibility assessments.
+
+---
+
+## Tech Stack Decisions
+
+| Layer | Technology | Rationale |
+|:---|:---|:---|
+| **Frontend** | React 18 + Tailwind CSS (Vite) | Fast dev, premium UI with glassmorphism |
+| **Backend** | Python FastAPI | Async, high-performance, ideal for AI workloads |
+| **LLM** | Groq API (Llama 3.3 70B) | Free tier, fast inference, no GPU needed |
+| **Embeddings** | `sentence-transformers/all-MiniLM-L6-v2` | Free, local, high quality for semantic search |
+| **Vector DB** | FAISS (local) | Free, no infra needed, perfect for static datasets |
+| **Orchestration** | LangChain (LCEL chains) | Agent tools, RAG pipeline, memory management |
+| **Database** | SQLite (via SQLAlchemy) | Lightweight, zero-config, stores user sessions/logs |
+
+> [!IMPORTANT]
+> **Why Groq instead of OpenAI?** Groq provides a generous free tier with Llama 3.3 70B — no credit card required. This keeps the entire stack **100% free**. Users can optionally swap in OpenAI or Ollama (local Mistral) by changing one env variable.
+
+> [!NOTE]
+> **Why SQLite instead of MongoDB?** For a local-first project with simple session/log storage, SQLite eliminates the need to install and run a separate MongoDB server. The schema is simple enough that a document DB isn't necessary. Users can swap to MongoDB if needed.
+
+---
+
+## System Architecture
+
+```mermaid
+graph TB
+    subgraph Frontend["Frontend (React + Tailwind)"]
+        UI[Chat Interface]
+        Dashboard[Scheme Dashboard]
+    end
+
+    subgraph API["API Layer (FastAPI)"]
+        Chat["/api/chat"]
+        Schemes["/api/schemes"]
+        Eligibility["/api/check-eligibility"]
+    end
+
+    subgraph Agent["Agent Layer (LangChain)"]
+        ConvAgent[Conversational Agent]
+        Memory[Conversation Memory]
+        Tools[Agent Tools]
+    end
+
+    subgraph RAG["RAG Pipeline"]
+        Embedder[Embedding Model]
+        VectorStore[FAISS Index]
+        Retriever[Similarity Search]
+    end
+
+    subgraph Data["Data Layer"]
+        SchemeDB[(Scheme JSON Data)]
+        SessionDB[(SQLite - Sessions)]
+        EligibilityEngine[Rule-Based Engine]
+    end
+
+    UI --> Chat
+    Dashboard --> Schemes
+    Chat --> ConvAgent
+    ConvAgent --> Memory
+    ConvAgent --> Tools
+    Tools --> Retriever
+    Tools --> EligibilityEngine
+    Retriever --> VectorStore
+    Embedder --> VectorStore
+    SchemeDB --> Embedder
+    EligibilityEngine --> SchemeDB
+    Eligibility --> EligibilityEngine
+```
+
+---
+
+## Folder Structure
+
+```
+Government Scheme Eligibility AI Assistant/
+├── backend/
+│   ├── app/
+│   │   ├── __init__.py
+│   │   ├── main.py                    # FastAPI app entry point
+│   │   ├── config.py                  # Environment config
+│   │   ├── api/
+│   │   │   ├── __init__.py
+│   │   │   ├── routes/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── chat.py            # Chat endpoint
+│   │   │   │   ├── schemes.py         # Scheme listing/search
+│   │   │   │   └── eligibility.py     # Direct eligibility check
+│   │   │   └── middleware.py          # CORS, logging
+│   │   ├── core/
+│   │   │   ├── __init__.py
+│   │   │   ├── agent.py               # LangChain agent logic
+│   │   │   ├── rag.py                 # RAG pipeline (retriever)
+│   │   │   ├── embeddings.py          # Embedding model loader
+│   │   │   ├── eligibility_engine.py  # Rule-based eligibility
+│   │   │   └── memory.py             # Conversation memory
+│   │   ├── data/
+│   │   │   ├── schemes.json           # Curated scheme dataset (15 schemes)
+│   │   │   └── faiss_index/           # Generated FAISS index
+│   │   ├── ingestion/
+│   │   │   ├── __init__.py
+│   │   │   ├── ingest.py              # Data ingestion pipeline
+│   │   │   └── build_index.py         # Build FAISS index from JSON
+│   │   ├── models/
+│   │   │   ├── __init__.py
+│   │   │   └── schemas.py             # Pydantic models
+│   │   └── db/
+│   │       ├── __init__.py
+│   │       └── database.py            # SQLite session store
+│   ├── requirements.txt
+│   ├── .env.example
+│   └── run.py                         # Start server script
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── Chat/
+│   │   │   │   ├── ChatWindow.jsx     # Main chat container
+│   │   │   │   ├── MessageBubble.jsx  # Individual message
+│   │   │   │   ├── InputBar.jsx       # Message input
+│   │   │   │   └── TypingIndicator.jsx
+│   │   │   ├── Schemes/
+│   │   │   │   ├── SchemeCard.jsx     # Scheme display card
+│   │   │   │   └── SchemeList.jsx     # List/grid of schemes
+│   │   │   ├── Eligibility/
+│   │   │   │   ├── EligibilityResult.jsx
+│   │   │   │   └── ProfileForm.jsx    # Quick eligibility form
+│   │   │   ├── Layout/
+│   │   │   │   ├── Navbar.jsx
+│   │   │   │   ├── Sidebar.jsx
+│   │   │   │   └── Footer.jsx
+│   │   │   └── ui/                    # Reusable UI primitives
+│   │   │       ├── Button.jsx
+│   │   │       ├── Badge.jsx
+│   │   │       └── LoadingSpinner.jsx
+│   │   ├── pages/
+│   │   │   ├── HomePage.jsx
+│   │   │   ├── ChatPage.jsx
+│   │   │   ├── SchemesPage.jsx
+│   │   │   └── AboutPage.jsx
+│   │   ├── hooks/
+│   │   │   ├── useChat.js             # Chat state management
+│   │   │   └── useSchemes.js          # Scheme data fetching
+│   │   ├── services/
+│   │   │   └── api.js                 # API client
+│   │   ├── App.jsx
+│   │   ├── main.jsx
+│   │   └── index.css                  # Global styles + design tokens
+│   ├── tailwind.config.js
+│   ├── vite.config.js
+│   └── package.json
+└── README.md
+```
+
+---
+
+## Proposed Changes
+
+### Component 1: Scheme Dataset
+
+#### [NEW] `backend/app/data/schemes.json`
+
+Curated dataset of **15 government schemes** with structured eligibility criteria. Each scheme will contain:
+
+```json
+{
+  "id": "pm-kisan",
+  "name": "PM Kisan Samman Nidhi Yojana",
+  "description": "Financial benefit of Rs 6000 per year...",
+  "ministry": "Ministry of Agriculture",
+  "category": ["agriculture", "farmer"],
+  "target_group": ["farmers"],
+  "eligibility": {
+    "age": { "min": 18 },
+    "income": { "max": null },
+    "gender": "any",
+    "occupation": ["farmer"],
+    "category": ["general", "obc", "sc", "st"],
+    "state": "all",
+    "additional": ["Must own cultivable land", "Not an income tax payee"]
+  },
+  "benefits": ["Rs 6000 per year in 3 installments of Rs 2000"],
+  "documents_required": ["Aadhaar Card", "Land ownership records", "Bank account details"],
+  "application_process": ["Visit pmkisan.gov.in", "Register with Aadhaar and land details"],
+  "official_url": "https://pmkisan.gov.in",
+  "status": "active"
+}
+```
+
+**Schemes to include:**
+1. PM Kisan Samman Nidhi
+2. PM Awas Yojana (Urban & Rural)
+3. MGNREGA
+4. Ayushman Bharat (PMJAY)
+5. PM Ujjwala Yojana
+6. Sukanya Samriddhi Yojana
+7. PM Mudra Yojana
+8. Atal Pension Yojana
+9. PM Jan Dhan Yojana
+10. National Pension Scheme
+11. PM Vishwakarma Yojana
+12. PM Matru Vandana Yojana
+13. Stand-Up India
+14. Startup India Seed Fund
+15. PM Scholarship Scheme
+
+---
+
+### Component 2: Data Ingestion & Embedding Pipeline
+
+#### [NEW] `backend/app/ingestion/ingest.py`
+
+- Load schemes from `schemes.json`
+- Prepare text chunks: combine name + description + eligibility criteria + benefits into a searchable document per scheme
+- No web scraping needed (using curated local data)
+
+#### [NEW] `backend/app/ingestion/build_index.py`
+
+- Load `sentence-transformers/all-MiniLM-L6-v2` model
+- Generate embeddings for each scheme document
+- Build FAISS `IndexFlatIP` (with L2 normalization for cosine similarity)
+- Save index to `backend/app/data/faiss_index/`
+- Save document mapping (index → scheme data)
+
+---
+
+### Component 3: RAG Pipeline
+
+#### [NEW] `backend/app/core/rag.py`
+
+- Load persisted FAISS index at startup
+- `retrieve(query, k=5)` → returns top-k most relevant schemes with scores
+- Uses the same embedding model to encode user queries
+- Returns scheme metadata + similarity scores
+
+#### [NEW] `backend/app/core/embeddings.py`
+
+- Singleton pattern to load `all-MiniLM-L6-v2` once
+- Provides `encode(texts)` method used by both ingestion and retrieval
+
+---
+
+### Component 4: Eligibility Engine
+
+#### [NEW] `backend/app/core/eligibility_engine.py`
+
+**Hybrid approach: Rule-based + LLM**
+
+Rule-based checks (deterministic):
+```python
+def check_eligibility(user_profile, scheme):
+    score = 0
+    reasons = []
+    
+    # Age check
+    if scheme.eligibility.age.min and user.age < scheme.eligibility.age.min:
+        reasons.append(f"Age must be >= {scheme.eligibility.age.min}")
+    else:
+        score += 1
+    
+    # Income check
+    if scheme.eligibility.income.max and user.income > scheme.eligibility.income.max:
+        reasons.append(f"Income must be <= {scheme.eligibility.income.max}")
+    else:
+        score += 1
+    
+    # ... category, gender, state, occupation checks
+    
+    return EligibilityResult(
+        status="eligible" | "not_eligible" | "partially_eligible",
+        score=score,
+        reasons=reasons
+    )
+```
+
+LLM enhancement: For complex/textual criteria (e.g., "Must not be an income tax payee"), the LLM interprets user profile context.
+
+---
+
+### Component 5: LangChain Agent
+
+#### [NEW] `backend/app/core/agent.py`
+
+The conversational agent with:
+- **System prompt**: Indian government scheme expert persona
+- **Tools**:
+  1. `search_schemes` — RAG retrieval
+  2. `check_eligibility` — Rule-based engine
+  3. `get_scheme_details` — Full scheme info lookup
+- **Memory**: `ConversationBufferWindowMemory` (last 10 messages)
+- **LLM**: Groq (Llama 3.3 70B) via `langchain-groq`
+
+Agent flow:
+1. Greet user, ask about their needs
+2. Gather profile info through conversation (age, income, state, category, occupation, gender)
+3. When sufficient info gathered → retrieve relevant schemes via RAG
+4. Evaluate eligibility using the engine
+5. Present results with explanations
+
+#### [NEW] `backend/app/core/memory.py`
+
+- Per-session conversation memory using session IDs
+- In-memory store with optional SQLite persistence
+
+---
+
+### Component 6: FastAPI Backend
+
+#### [NEW] `backend/app/main.py`
+
+FastAPI application with:
+- CORS middleware (for React frontend)
+- Startup event: load FAISS index + embedding model
+- Include all route modules
+
+#### [NEW] `backend/app/api/routes/chat.py`
+
+```
+POST /api/chat
+Body: { "session_id": str, "message": str }
+Response: { "reply": str, "schemes": [...], "profile_collected": {...} }
+```
+
+#### [NEW] `backend/app/api/routes/schemes.py`
+
+```
+GET /api/schemes                    → List all schemes
+GET /api/schemes/{id}               → Get scheme details
+GET /api/schemes/search?q=...       → Search schemes
+```
+
+#### [NEW] `backend/app/api/routes/eligibility.py`
+
+```
+POST /api/check-eligibility
+Body: { "age": 25, "income": 200000, "state": "Maharashtra", ... }
+Response: { "eligible": [...], "partially_eligible": [...], "not_eligible": [...] }
+```
+
+#### [NEW] `backend/app/models/schemas.py`
+
+Pydantic models for:
+- `UserProfile` — user details (age, income, state, category, occupation, gender)
+- `ChatRequest` / `ChatResponse`
+- `SchemeResponse`
+- `EligibilityResult`
+
+---
+
+### Component 7: React Frontend
+
+#### Design System
+- **Theme**: Dark mode with deep indigo/violet gradients + glassmorphism cards
+- **Typography**: Inter font from Google Fonts
+- **Accents**: Vibrant cyan (#06B6D4), emerald (#10B981), amber (#F59E0B)
+- **Animations**: Framer Motion for transitions, typing effects, card reveals
+
+#### Key Pages
+
+**HomePage** — Hero section with animated gradient, feature highlights, CTA buttons
+**ChatPage** — Full-screen chat interface with:
+  - Glassmorphism chat bubbles
+  - Real-time typing indicator
+  - Scheme cards inline in chat
+  - Sidebar with collected profile info
+**SchemesPage** — Grid of scheme cards with search/filter
+**AboutPage** — System info, data sources, tech stack
+
+#### Chat Flow UI
+1. Bot greets with animated welcome
+2. User types/selects responses
+3. Bot asks follow-up questions with quick-reply buttons
+4. Results displayed as rich scheme cards within chat
+5. Eligibility status shown with color-coded badges (green/yellow/red)
+
+---
+
+## User Review Required
+
+> [!IMPORTANT]
+> **Groq API Key Required**: You'll need a free Groq API key from [console.groq.com](https://console.groq.com). No credit card needed. The system will guide you through setup.
+
+> [!WARNING]
+> **First-time setup**: The embedding model (`all-MiniLM-L6-v2`, ~80MB) will be downloaded on first run. The FAISS index build takes ~10 seconds.
+
+> [!NOTE]
+> **Tailwind CSS**: You requested Tailwind CSS — I'll use **Tailwind v3** with the Vite React template. Please confirm if you want a different version.
+
+---
+
+## Open Questions
+
+1. **LLM Provider Preference**: I'll default to **Groq (free, Llama 3.3 70B)**. Would you prefer Ollama (fully local, requires GPU) or OpenAI (requires paid API key)?
+
+2. **Multilingual**: Should I implement Hindi/English toggle in the initial version, or is English-only sufficient for v1?
+
+3. **Voice Input**: Should I add browser-based speech-to-text (Web Speech API) in v1, or defer to a future release?
+
+---
+
+## Verification Plan
+
+### Automated Tests
+1. **Build FAISS index** — Verify index creation from scheme data
+2. **RAG retrieval** — Test query "schemes for farmers" returns PM Kisan, MGNREGA
+3. **Eligibility engine** — Unit tests with sample profiles
+4. **API endpoints** — Test all routes return valid responses
+5. **Frontend build** — Verify `npm run build` completes without errors
+
+### Manual Verification
+1. **Chat flow** — Complete a full conversation, verify scheme recommendations
+2. **UI quality** — Screenshot the homepage, chat page, and scheme cards
+3. **Edge cases** — Test with partial user input, out-of-scope questions
+
+### Commands
+```bash
+# Backend
+cd backend && pip install -r requirements.txt
+python -m app.ingestion.build_index   # Build FAISS index
+uvicorn app.main:app --reload         # Start API
+
+# Frontend
+cd frontend && npm install && npm run dev
+```
