@@ -3,7 +3,48 @@
 from pydantic import BaseModel, Field
 from typing import Optional
 from enum import Enum
+from datetime import datetime
 
+
+# ──── Auth Models ────
+
+class RegisterRequest(BaseModel):
+    email: str
+    password: str
+    name: str
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+class GoogleAuthRequest(BaseModel):
+    id_token: str
+
+class ForgotPasswordRequest(BaseModel):
+    email: str
+
+class VerifyOTPRequest(BaseModel):
+    email: str
+    otp: str
+
+class ResetPasswordRequest(BaseModel):
+    email: str
+    otp: str
+    new_password: str
+
+class AuthResponse(BaseModel):
+    token: str
+    user: dict
+
+class UserResponse(BaseModel):
+    id: str
+    email: str
+    name: str
+    provider: str
+    avatar_url: str
+
+
+# ──── Core Models ────
 
 class EligibilityStatus(str, Enum):
     ELIGIBLE = "eligible"
@@ -14,6 +55,7 @@ class EligibilityStatus(str, Enum):
 class AgentState(str, Enum):
     COLLECTING_PROFILE = "collecting_profile"
     RETRIEVING_SCHEMES = "retrieving_schemes"
+    EVALUATING = "evaluating"
     CHECKING_ELIGIBILITY = "checking_eligibility"
     EXPLAINING_RESULTS = "explaining_results"
 
@@ -49,10 +91,121 @@ class UserProfile(BaseModel):
         return [k for k, v in field_map.items() if v is None]
 
 
+# --- Enhanced Profile with Confidence ---
+
+class ProfileExtraction(BaseModel):
+    """Profile extraction result with confidence metadata."""
+    profile: UserProfile = Field(default_factory=UserProfile)
+    confidence: float = Field(default=0.0, ge=0.0, le=1.0)
+    missing: list[str] = Field(default_factory=list)
+    extraction_quality: str = "low"  # low, medium, high
+
+
+# --- Benefit Calculation ---
+
+class BenefitSummary(BaseModel):
+    """Calculated benefit for a single scheme."""
+    scheme_id: str
+    scheme_name: str
+    benefit_amount: float = 0
+    benefit_type: str = "unknown"  # yearly, monthly, one_time, loan, subsidy
+    projected_1yr: float = 0
+    projected_3yr: float = 0
+    projected_5yr: float = 0
+
+
+class TotalBenefitSummary(BaseModel):
+    """Aggregated benefit across all eligible schemes."""
+    total_1yr: float = 0
+    total_3yr: float = 0
+    total_5yr: float = 0
+    scheme_benefits: list[BenefitSummary] = []
+    summary_text: str = ""
+
+
+# --- Action Plan ---
+
+class ActionPlan(BaseModel):
+    """Generated action plan for a scheme."""
+    scheme_id: str
+    scheme_name: str
+    steps: list[str] = []
+    documents: list[str] = []
+    time_estimate: str = "Unknown"
+    priority: str = "medium"  # high, medium, low
+    official_url: str = ""
+
+
+# --- Missed Scheme ---
+
+class MissedSchemeAlert(BaseModel):
+    """Alert for a potentially missed scheme."""
+    scheme_id: str
+    scheme_name: str
+    reason: str = ""
+    potential_benefit: str = ""
+    missing_fields: list[str] = []
+
+
+# --- Explainability ---
+
+class ExplainabilityResult(BaseModel):
+    """Full explainability output for a scheme evaluation."""
+    scheme_id: str
+    scheme_name: str
+    why: list[str] = []
+    why_not: list[str] = []
+    missing_info: list[str] = []
+    confidence: float = 0.0
+    eligibility_score: float = 0.0
+    similarity_score: float = 0.0
+
+
+# --- User/Profile System ---
+
+class UserProfileDB(BaseModel):
+    """Persistent user profile with tracking."""
+    user_id: str
+    profile: UserProfile = Field(default_factory=UserProfile)
+    saved_schemes: list[str] = []
+    created_at: Optional[str] = None
+    updated_at: Optional[str] = None
+
+
+class SavedScheme(BaseModel):
+    """A saved scheme record."""
+    user_id: str
+    scheme_id: str
+    scheme_name: str
+    saved_at: Optional[str] = None
+    status: str = "saved"  # saved, applied, viewed
+
+
+class TrackingEvent(BaseModel):
+    """Scheme interaction tracking."""
+    user_id: str
+    scheme_id: str
+    action: str  # viewed, saved, applied, compared
+    timestamp: Optional[str] = None
+
+
+class FeedbackEntry(BaseModel):
+    """User feedback for a scheme recommendation."""
+    user_id: str
+    scheme_id: Optional[str] = None
+    rating: int = Field(ge=1, le=5)
+    comment: str = ""
+    timestamp: Optional[str] = None
+
+
+# --- API Request/Response ---
+
 class ChatRequest(BaseModel):
     session_id: str = Field(..., description="Unique session identifier")
     message: str = Field(..., description="User message")
     language: str = Field(default="en", description="Language: en or hi")
+    goal: Optional[str] = Field(default=None, description="User goal: house, education, job, farming, health, business")
+    user_id: Optional[str] = Field(default=None, description="Persistent user ID")
 
 
 class ChatResponse(BaseModel):
@@ -62,6 +215,11 @@ class ChatResponse(BaseModel):
     profile: Optional[UserProfile] = None
     schemes: Optional[list] = None
     suggestions: Optional[list[str]] = None
+    missed_schemes: Optional[list[MissedSchemeAlert]] = None
+    benefit_summary: Optional[TotalBenefitSummary] = None
+    action_plans: Optional[list[ActionPlan]] = None
+    explainability: Optional[list[ExplainabilityResult]] = None
+    language: str = "en"
 
 
 class EligibilityRequest(BaseModel):
@@ -75,6 +233,7 @@ class EligibilityRequest(BaseModel):
     has_land: Optional[bool] = None
     has_bank_account: Optional[bool] = None
     is_bpl: Optional[bool] = None
+    goal: Optional[str] = None
 
 
 class SchemeEligibilityResult(BaseModel):
@@ -91,6 +250,8 @@ class SchemeEligibilityResult(BaseModel):
     documents_required: list[str] = []
     next_steps: list[str] = []
     official_url: str = ""
+    benefit_amount: Optional[float] = None
+    benefit_type: Optional[str] = None
 
 
 class EligibilityResponse(BaseModel):
@@ -98,3 +259,31 @@ class EligibilityResponse(BaseModel):
     partially_eligible: list[SchemeEligibilityResult] = []
     not_eligible: list[SchemeEligibilityResult] = []
     profile_completeness: float = 0.0
+    benefit_summary: Optional[TotalBenefitSummary] = None
+    missed_schemes: Optional[list[MissedSchemeAlert]] = None
+    action_plans: Optional[list[ActionPlan]] = None
+
+
+# --- Dashboard ---
+
+class DashboardData(BaseModel):
+    """User dashboard data."""
+    user_id: str
+    profile: Optional[UserProfile] = None
+    saved_schemes: list[SavedScheme] = []
+    recent_checks: list[dict] = []
+    recommendations: list[dict] = []
+    total_potential_benefit: Optional[TotalBenefitSummary] = None
+
+
+class SaveSchemeRequest(BaseModel):
+    user_id: str
+    scheme_id: str
+    scheme_name: str
+
+
+class FeedbackRequest(BaseModel):
+    user_id: str
+    scheme_id: Optional[str] = None
+    rating: int = Field(ge=1, le=5)
+    comment: str = ""

@@ -131,7 +131,9 @@ class EligibilityEngine:
             benefits=scheme.get("benefits", []),
             documents_required=scheme.get("documents_required", []),
             next_steps=scheme.get("application_process", []),
-            official_url=scheme.get("official_url", "")
+            official_url=scheme.get("official_url", ""),
+            benefit_amount=scheme.get("benefit_amount"),
+            benefit_type=scheme.get("benefit_type"),
         )
 
     def check_all(self, profile: UserProfile, schemes: list[dict]) -> dict:

@@ -24,8 +24,26 @@ RAG_TOP_K = int(os.getenv("RAG_TOP_K", "10"))
 RAG_FINAL_K = int(os.getenv("RAG_FINAL_K", "5"))
 SEMANTIC_WEIGHT = float(os.getenv("SEMANTIC_WEIGHT", "0.6"))
 ELIGIBILITY_WEIGHT = float(os.getenv("ELIGIBILITY_WEIGHT", "0.4"))
+PROFILE_BOOST_WEIGHT = float(os.getenv("PROFILE_BOOST_WEIGHT", "0.2"))
+
+# Multilingual
+TRANSLATION_ENABLED = os.getenv("TRANSLATION_ENABLED", "true").lower() == "true"
+DEFAULT_LANGUAGE = os.getenv("DEFAULT_LANGUAGE", "en")
 
 # Server
 HOST = os.getenv("HOST", "0.0.0.0")
 PORT = int(os.getenv("PORT", "8000"))
 CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://localhost:3000").split(",")
+
+# Auth
+JWT_SECRET = os.getenv("JWT_SECRET", "sahayak-secret-change-in-production")
+JWT_ALGORITHM = "HS256"
+JWT_EXPIRY_DAYS = int(os.getenv("JWT_EXPIRY_DAYS", "7"))
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
+GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "")
+
+# Email (for OTP — optional, falls back to console logging)
+SMTP_HOST = os.getenv("SMTP_HOST", "")
+SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
+SMTP_USER = os.getenv("SMTP_USER", "")
+SMTP_PASS = os.getenv("SMTP_PASS", "")

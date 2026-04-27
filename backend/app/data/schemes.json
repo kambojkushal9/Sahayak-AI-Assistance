@@ -19,7 +19,10 @@
     "documents_required": ["Aadhaar Card", "Land ownership records", "Bank account details", "Mobile number"],
     "application_process": ["Visit pmkisan.gov.in", "Click New Farmer Registration", "Enter Aadhaar and land details", "Submit for verification"],
     "official_url": "https://pmkisan.gov.in",
-    "status": "active"
+    "status": "active",
+    "benefit_amount": 6000,
+    "benefit_type": "yearly",
+    "benefit_duration_years": null
   },
   {
     "id": "pmay-urban",
@@ -41,7 +44,10 @@
     "documents_required": ["Aadhaar Card", "Income certificate", "Address proof", "Bank account details", "Property documents"],
     "application_process": ["Visit pmaymis.gov.in", "Select Citizen Assessment", "Fill application with Aadhaar", "Submit to local urban body"],
     "official_url": "https://pmaymis.gov.in",
-    "status": "active"
+    "status": "active",
+    "benefit_amount": 267000,
+    "benefit_type": "subsidy",
+    "benefit_duration_years": null
   },
   {
     "id": "mgnrega",
@@ -63,7 +69,10 @@
     "documents_required": ["Aadhaar Card", "Job Card (issued by Gram Panchayat)", "Bank account details", "Passport-size photographs"],
     "application_process": ["Apply at local Gram Panchayat", "Get Job Card issued", "Demand work in writing", "Work must be provided within 15 days"],
     "official_url": "https://nrega.nic.in",
-    "status": "active"
+    "status": "active",
+    "benefit_amount": 25000,
+    "benefit_type": "yearly",
+    "benefit_duration_years": null
   },
   {
     "id": "pmjay",
@@ -85,7 +94,10 @@
     "documents_required": ["Aadhaar Card", "Ration card", "Mobile number linked with Aadhaar", "SECC reference number"],
     "application_process": ["Check eligibility at mera.pmjay.gov.in", "Visit nearest empanelled hospital", "Get Ayushman card created", "Avail cashless treatment"],
     "official_url": "https://pmjay.gov.in",
-    "status": "active"
+    "status": "active",
+    "benefit_amount": 500000,
+    "benefit_type": "insurance_cover",
+    "benefit_duration_years": null
   },
   {
     "id": "pm-ujjwala",
@@ -107,7 +119,10 @@
     "documents_required": ["Aadhaar Card", "BPL ration card", "Bank account details", "Passport-size photograph", "Caste certificate if applicable"],
     "application_process": ["Visit nearest LPG distributor", "Fill Ujjwala application form", "Submit KYC documents", "Get connection installed"],
     "official_url": "https://pmujjwalayojana.com",
-    "status": "active"
+    "status": "active",
+    "benefit_amount": 1600,
+    "benefit_type": "one_time",
+    "benefit_duration_years": null
   },
   {
     "id": "sukanya-samriddhi",
@@ -129,7 +144,10 @@
     "documents_required": ["Birth certificate of girl child", "Aadhaar Card of parent/guardian", "Address proof", "Passport-size photographs"],
     "application_process": ["Visit nearest post office or authorized bank", "Fill account opening form", "Submit documents and initial deposit (min Rs 250)", "Account is opened"],
     "official_url": "https://www.nsiindia.gov.in",
-    "status": "active"
+    "status": "active",
+    "benefit_amount": 250,
+    "benefit_type": "yearly",
+    "benefit_duration_years": 21
   },
   {
     "id": "pm-mudra",
@@ -151,7 +169,10 @@
     "documents_required": ["Aadhaar Card", "PAN Card", "Business plan/proposal", "Address proof", "Bank statements (6 months)", "Photographs"],
     "application_process": ["Visit any bank or NBFC", "Fill MUDRA loan application", "Submit business plan and documents", "Loan sanctioned after verification"],
     "official_url": "https://www.mudra.org.in",
-    "status": "active"
+    "status": "active",
+    "benefit_amount": 1000000,
+    "benefit_type": "loan",
+    "benefit_duration_years": 7
   },
   {
     "id": "atal-pension",
@@ -173,7 +194,10 @@
     "documents_required": ["Aadhaar Card", "Bank account details", "Mobile number", "Nominee details"],
     "application_process": ["Visit bank where you have savings account", "Fill APY registration form", "Choose pension amount", "Auto-debit set up from bank account"],
     "official_url": "https://npscra.nsdl.co.in/scheme-details.php",
-    "status": "active"
+    "status": "active",
+    "benefit_amount": 5000,
+    "benefit_type": "monthly",
+    "benefit_duration_years": null
   },
   {
     "id": "pm-jan-dhan",
@@ -195,7 +219,10 @@
     "documents_required": ["Aadhaar Card or any ID proof", "Address proof", "Passport-size photographs"],
     "application_process": ["Visit nearest bank branch", "Fill account opening form", "Submit Aadhaar/ID proof", "Account opened same day"],
     "official_url": "https://pmjdy.gov.in",
-    "status": "active"
+    "status": "active",
+    "benefit_amount": 200000,
+    "benefit_type": "insurance_cover",
+    "benefit_duration_years": null
   },
   {
     "id": "pm-vishwakarma",
@@ -217,7 +244,10 @@
     "documents_required": ["Aadhaar Card", "Bank account details", "Mobile number", "Skill verification certificate from Gram Panchayat/ULB"],
     "application_process": ["Register at pmvishwakarma.gov.in", "Verify via CSC or Gram Panchayat", "Complete skill training", "Apply for toolkit and credit support"],
     "official_url": "https://pmvishwakarma.gov.in",
-    "status": "active"
+    "status": "active",
+    "benefit_amount": 315000,
+    "benefit_type": "one_time",
+    "benefit_duration_years": null
   },
   {
     "id": "pm-matru-vandana",
@@ -239,7 +269,10 @@
     "documents_required": ["Aadhaar Card", "Bank/Post office account details", "MCP card", "Last menstrual period date", "Husband Aadhaar (if applicable)"],
     "application_process": ["Register at nearest Anganwadi Centre", "Fill application form", "Submit documents", "Installments credited to bank account"],
     "official_url": "https://pmmvy.wcd.gov.in",
-    "status": "active"
+    "status": "active",
+    "benefit_amount": 11000,
+    "benefit_type": "one_time",
+    "benefit_duration_years": null
   },
   {
     "id": "standup-india",
@@ -261,7 +294,10 @@
     "documents_required": ["Aadhaar Card", "PAN Card", "Caste certificate for SC/ST", "Business project report", "Address proof", "Bank statements"],
     "application_process": ["Visit standupmitra.in portal", "Register and fill application", "Submit to nearest bank branch", "Loan processed after verification"],
     "official_url": "https://www.standupmitra.in",
-    "status": "active"
+    "status": "active",
+    "benefit_amount": 10000000,
+    "benefit_type": "loan",
+    "benefit_duration_years": 7
   },
   {
     "id": "startup-india",
@@ -283,7 +319,10 @@
     "documents_required": ["DPIIT recognition certificate", "Company incorporation documents", "Business plan", "PAN Card", "Bank account details"],
     "application_process": ["Get DPIIT recognition at startupindia.gov.in", "Apply through SISFS portal", "Submit to approved incubator", "Incubator evaluates and disburses"],
     "official_url": "https://seedfund.startupindia.gov.in",
-    "status": "active"
+    "status": "active",
+    "benefit_amount": 5000000,
+    "benefit_type": "one_time",
+    "benefit_duration_years": null
   },
   {
     "id": "pm-scholarship",
@@ -305,7 +344,10 @@
     "documents_required": ["Aadhaar Card", "Ex-serviceman discharge certificate", "Educational certificates", "Bank account details", "College admission letter"],
     "application_process": ["Apply at ksb.gov.in", "Fill online application", "Upload documents", "Verified by Zila Sainik Board", "Scholarship credited to bank"],
     "official_url": "https://ksb.gov.in",
-    "status": "active"
+    "status": "active",
+    "benefit_amount": 3000,
+    "benefit_type": "monthly",
+    "benefit_duration_years": 5
   },
   {
     "id": "nps",
@@ -327,7 +369,10 @@
     "documents_required": ["Aadhaar Card", "PAN Card", "Bank account details", "Passport-size photograph", "Address proof"],
     "application_process": ["Register at enps.nsdl.com", "Complete eKYC with Aadhaar", "Choose pension fund manager", "Start contributing via bank or online"],
     "official_url": "https://npscra.nsdl.co.in",
-    "status": "active"
+    "status": "active",
+    "benefit_amount": 50000,
+    "benefit_type": "yearly",
+    "benefit_duration_years": null
   },
   {
     "id": "pmfby",
@@ -349,7 +394,10 @@
     "documents_required": ["Aadhaar Card", "Land records/tenancy agreement", "Bank account details", "Sowing certificate", "Crop details"],
     "application_process": ["Visit nearest bank branch or CSC", "Fill crop insurance proposal form", "Pay premium amount", "Claim processed after crop loss assessment"],
     "official_url": "https://pmfby.gov.in",
-    "status": "active"
+    "status": "active",
+    "benefit_amount": 200000,
+    "benefit_type": "insurance_cover",
+    "benefit_duration_years": null
   },
   {
     "id": "pmsby",
@@ -371,7 +419,10 @@
     "documents_required": ["Aadhaar Card", "Bank account with Aadhaar linkage", "Nominee details"],
     "application_process": ["Visit your bank branch", "Fill PMSBY enrollment form", "Give auto-debit consent", "Coverage starts June 1 to May 31"],
     "official_url": "https://jansuraksha.gov.in",
-    "status": "active"
+    "status": "active",
+    "benefit_amount": 200000,
+    "benefit_type": "insurance_cover",
+    "benefit_duration_years": null
   },
   {
     "id": "pmjjby",
@@ -393,7 +444,10 @@
     "documents_required": ["Aadhaar Card", "Bank account details", "Nominee details", "Self-declaration of good health"],
     "application_process": ["Visit bank branch", "Fill PMJJBY enrollment form", "Give auto-debit consent for Rs 436/year", "Coverage period June 1 to May 31"],
     "official_url": "https://jansuraksha.gov.in",
-    "status": "active"
+    "status": "active",
+    "benefit_amount": 200000,
+    "benefit_type": "insurance_cover",
+    "benefit_duration_years": null
   },
   {
     "id": "ddu-gjy",
@@ -415,7 +469,10 @@
     "documents_required": ["Aadhaar Card", "Income certificate", "Education certificates", "Bank account details", "Caste certificate if applicable"],
     "application_process": ["Register at ddugky.gov.in or nearest PIA", "Select trade and training center", "Complete training program", "Get placed through training partner"],
     "official_url": "https://ddugky.gov.in",
-    "status": "active"
+    "status": "active",
+    "benefit_amount": 72000,
+    "benefit_type": "yearly",
+    "benefit_duration_years": 1
   },
   {
     "id": "pmegp",
@@ -437,6 +494,9 @@
     "documents_required": ["Aadhaar Card", "Educational certificates", "Project report", "Caste certificate if applicable", "EDP training certificate", "Bank account details"],
     "application_process": ["Apply at kviconline.gov.in", "Submit project proposal", "Get recommended by KVIC/KVIB/DIC", "Loan sanctioned by bank", "Subsidy released after project setup"],
     "official_url": "https://www.kviconline.gov.in",
-    "status": "active"
+    "status": "active",
+    "benefit_amount": 1000000,
+    "benefit_type": "subsidy",
+    "benefit_duration_years": null
   }
 ]

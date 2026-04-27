@@ -1,4 +1,4 @@
-"""FAISS index builder and RAG retrieval pipeline with hybrid scoring."""
+"""FAISS index builder and RAG retrieval pipeline with hybrid scoring and query expansion."""
 
 import json
 import pickle
@@ -59,6 +59,8 @@ class RAGPipeline:
             })
             # Benefits chunk
             benefits_text = f"Benefits of {scheme['name']}: " + ". ".join(scheme.get("benefits", []))
+            if scheme.get("benefit_amount"):
+                benefits_text += f". Benefit amount: Rs {scheme['benefit_amount']} ({scheme.get('benefit_type', 'unknown')})"
             self.chunks.append({
                 "scheme_id": sid,
                 "type": "benefits",
@@ -124,45 +126,73 @@ class RAGPipeline:
             self.chunk_to_scheme[i] = chunk["scheme_id"]
         print(f"[RAG] Index loaded: {self.index.ntotal} vectors, {len(self.scheme_data)} schemes")
 
-    def retrieve(self, query: str, k: int = None, user_profile: dict = None) -> list[dict]:
-        """Hybrid retrieval: semantic similarity + eligibility boost."""
+    def retrieve(self, query: str, k: int = None, user_profile: dict = None, goal: str = None) -> list[dict]:
+        """Hybrid retrieval with query expansion and profile-aware scoring."""
         if k is None:
             k = RAG_TOP_K
+
+        # Query expansion
+        from app.core.query_expander import get_query_expander
+        expander = get_query_expander()
+        queries = expander.expand(
+            query,
+            occupation=user_profile.get("occupation") if user_profile else None,
+            goal=goal,
+            social_category=user_profile.get("social_category") if user_profile else None,
+        )
+
+        # Multi-query retrieval
+        all_scheme_scores = {}
+        all_scheme_chunks = {}
         embedder = get_embedding_service()
-        query_vec = embedder.encode_query(query)
-        distances, indices = self.index.search(query_vec, min(k * 2, self.index.ntotal))
 
-        # Aggregate by scheme (take best chunk score per scheme)
-        scheme_scores = {}
-        scheme_chunks = {}
-        for i, idx in enumerate(indices[0]):
-            if idx < 0:
-                continue
-            sid = self.chunks[idx]["scheme_id"]
-            score = float(distances[0][i])
-            if sid not in scheme_scores or score > scheme_scores[sid]:
-                scheme_scores[sid] = score
-            if sid not in scheme_chunks:
-                scheme_chunks[sid] = []
-            scheme_chunks[sid].append(self.chunks[idx])
+        for q in queries:
+            query_vec = embedder.encode_query(q)
+            distances, indices = self.index.search(query_vec, min(k * 2, self.index.ntotal))
 
-        # Get full scheme data and apply hybrid scoring
+            for i, idx in enumerate(indices[0]):
+                if idx < 0:
+                    continue
+                sid = self.chunks[idx]["scheme_id"]
+                score = float(distances[0][i])
+                if sid not in all_scheme_scores or score > all_scheme_scores[sid]:
+                    all_scheme_scores[sid] = score
+                if sid not in all_scheme_chunks:
+                    all_scheme_chunks[sid] = []
+                chunk = self.chunks[idx]
+                if chunk not in all_scheme_chunks[sid]:
+                    all_scheme_chunks[sid].append(chunk)
+
+        # Build results with hybrid scoring
+        from app.core.scorer import get_scorer
+        scorer = get_scorer()
         results = []
-        for sid, semantic_score in scheme_scores.items():
+
+        for sid, semantic_score in all_scheme_scores.items():
             scheme = next((s for s in self.scheme_data if s["id"] == sid), None)
             if not scheme:
                 continue
-            # Calculate eligibility boost if user profile provided
+
             elig_score = 0.0
             if user_profile:
                 elig_score = self._eligibility_boost(scheme, user_profile)
-            final_score = (SEMANTIC_WEIGHT * semantic_score) + (ELIGIBILITY_WEIGHT * elig_score)
+
+            score_data = scorer.score(
+                semantic_score=semantic_score,
+                eligibility_score=elig_score,
+                scheme=scheme,
+                user_profile=user_profile,
+                goal=goal,
+            )
+
             results.append({
                 "scheme": scheme,
                 "semantic_score": semantic_score,
                 "eligibility_score": elig_score,
-                "final_score": final_score,
-                "matched_chunks": scheme_chunks.get(sid, [])
+                "final_score": score_data["final_score"],
+                "profile_boost": score_data["profile_boost"],
+                "boost_reasons": score_data["boost_reasons"],
+                "matched_chunks": all_scheme_chunks.get(sid, []),
             })
 
         results.sort(key=lambda x: x["final_score"], reverse=True)
@@ -174,20 +204,17 @@ class RAGPipeline:
         checks = 0
         elig = scheme.get("eligibility", {})
 
-        # Occupation match
         if profile.get("occupation") and elig.get("occupation"):
             checks += 1
             occ_list = elig["occupation"]
             if "any" in occ_list or profile["occupation"].lower() in [o.lower() for o in occ_list]:
                 score += 1
 
-        # Gender match
         if profile.get("gender") and elig.get("gender"):
             checks += 1
             if elig["gender"] == "any" or elig["gender"].lower() == profile["gender"].lower():
                 score += 1
 
-        # Age match
         if profile.get("age") and elig.get("age"):
             checks += 1
             age_min = elig["age"].get("min", 0)
@@ -195,13 +222,11 @@ class RAGPipeline:
             if age_min <= profile["age"] <= age_max:
                 score += 1
 
-        # Income match
         if profile.get("income") and elig.get("income", {}).get("max"):
             checks += 1
             if profile["income"] <= elig["income"]["max"]:
                 score += 1
 
-        # Category match
         if profile.get("social_category") and elig.get("social_category"):
             checks += 1
             if profile["social_category"].lower() in [c.lower() for c in elig["social_category"]]:
