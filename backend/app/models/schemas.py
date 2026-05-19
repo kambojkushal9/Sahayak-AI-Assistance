@@ -287,3 +287,144 @@ class FeedbackRequest(BaseModel):
     scheme_id: Optional[str] = None
     rating: int = Field(ge=1, le=5)
     comment: str = ""
+
+
+# ──── Job Models ────
+
+class JobListing(BaseModel):
+    """A single job listing from external API."""
+    job_id: str = ""
+    title: str = ""
+    company: str = ""
+    location: str = ""
+    description: str = ""
+    salary_min: Optional[float] = None
+    salary_max: Optional[float] = None
+    salary_currency: str = "INR"
+    apply_link: str = ""
+    source: str = "adzuna"
+    match_score: float = 0.0
+    missing_skills: list[str] = []
+    matched_skills: list[str] = []
+    category: str = ""
+    created_at: Optional[str] = None
+
+
+class JobSearchRequest(BaseModel):
+    query: Optional[str] = None
+    skills: list[str] = []
+    location: Optional[str] = None
+    role: Optional[str] = None
+    page: int = 1
+    per_page: int = 10
+    user_id: Optional[str] = None
+
+
+class JobSearchResponse(BaseModel):
+    jobs: list[JobListing] = []
+    total: int = 0
+    page: int = 1
+    per_page: int = 10
+    query_used: str = ""
+
+
+class SaveJobRequest(BaseModel):
+    user_id: str
+    job_id: str
+    title: str = ""
+    company: str = ""
+    apply_link: str = ""
+
+
+# ──── Resume Models ────
+
+class ResumeAnalysisResult(BaseModel):
+    """Result from LLM resume analysis."""
+    user_id: str = ""
+    skills_detected: list[str] = []
+    experience_summary: str = ""
+    education: str = ""
+    domain: str = ""
+    years_of_experience: Optional[int] = None
+    job_roles_suggested: list[str] = []
+    missing_skills: list[str] = []
+    improvement_suggestions: list[str] = []
+    strength_areas: list[str] = []
+    resume_score: float = 0.0
+    analyzed_at: Optional[str] = None
+
+
+class ResumeUploadResponse(BaseModel):
+    message: str = "Resume analyzed successfully"
+    analysis: ResumeAnalysisResult = Field(default_factory=ResumeAnalysisResult)
+
+
+# ──── Career Intelligence Models ────
+
+class CombinedRecommendation(BaseModel):
+    """A paired job + scheme recommendation."""
+    job_title: str = ""
+    job_company: str = ""
+    job_apply_link: str = ""
+    job_match_score: float = 0.0
+    scheme_name: str = ""
+    scheme_id: str = ""
+    reason: str = ""
+    combined_score: float = 0.0
+    action_items: list[str] = []
+
+
+class SkillGapItem(BaseModel):
+    """A single skill gap entry."""
+    skill: str
+    importance: str = "medium"  # high, medium, low
+    learning_resource: str = ""
+    estimated_time: str = ""
+
+
+class SkillGapResult(BaseModel):
+    """Complete skill gap analysis."""
+    user_skills: list[str] = []
+    required_skills: list[str] = []
+    missing_skills: list[SkillGapItem] = []
+    overlap_skills: list[str] = []
+    gap_percentage: float = 0.0
+    learning_roadmap: list[str] = []
+    priority_skills: list[str] = []
+
+
+class SkillGapRequest(BaseModel):
+    user_id: Optional[str] = None
+    resume_skills: list[str] = []
+    target_role: Optional[str] = None
+    target_job_ids: list[str] = []
+
+
+class MissedJobAlert(BaseModel):
+    """Alert for a missed job opportunity."""
+    job_id: str = ""
+    title: str = ""
+    company: str = ""
+    match_score: float = 0.0
+    reason: str = ""
+    apply_link: str = ""
+    missing_skills: list[str] = []
+
+
+class CareerRecommendationRequest(BaseModel):
+    user_id: str
+    include_jobs: bool = True
+    include_schemes: bool = True
+    skills: list[str] = []
+    location: Optional[str] = None
+    goal: Optional[str] = None
+
+
+class CareerRecommendationResponse(BaseModel):
+    combined_recommendations: list[CombinedRecommendation] = []
+    skill_gap: Optional[SkillGapResult] = None
+    missed_jobs: list[MissedJobAlert] = []
+    missed_schemes: list[MissedSchemeAlert] = []
+    total_potential_benefit: Optional[TotalBenefitSummary] = None
+    career_summary: str = ""
+

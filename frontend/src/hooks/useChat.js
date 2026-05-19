@@ -58,6 +58,7 @@ export function useChat(userId = null) {
       house: "I want to find government schemes for getting a house",
       education: "I'm looking for education and scholarship schemes",
       job: "I need help finding employment and job-related schemes",
+      career: "I want career guidance with job matching and skill recommendations",
       farming: "I'm a farmer looking for agriculture-related government schemes",
       health: "I want to find health insurance and medical schemes",
       business: "I'm interested in business loans and entrepreneurship schemes",

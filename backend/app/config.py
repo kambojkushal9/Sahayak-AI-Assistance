@@ -12,6 +12,8 @@ DATA_DIR = BASE_DIR / "data"
 FAISS_INDEX_DIR = DATA_DIR / "faiss_index"
 SCHEMES_FILE = DATA_DIR / "schemes.json"
 DB_PATH = BASE_DIR / "db" / "sessions.db"
+RESUME_UPLOAD_DIR = DATA_DIR / "resumes"
+RESUME_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 # AI Models
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
@@ -25,6 +27,19 @@ RAG_FINAL_K = int(os.getenv("RAG_FINAL_K", "5"))
 SEMANTIC_WEIGHT = float(os.getenv("SEMANTIC_WEIGHT", "0.6"))
 ELIGIBILITY_WEIGHT = float(os.getenv("ELIGIBILITY_WEIGHT", "0.4"))
 PROFILE_BOOST_WEIGHT = float(os.getenv("PROFILE_BOOST_WEIGHT", "0.2"))
+
+# Jobs API (Adzuna)
+ADZUNA_APP_ID = os.getenv("ADZUNA_APP_ID", "")
+ADZUNA_APP_KEY = os.getenv("ADZUNA_APP_KEY", "")
+ADZUNA_BASE_URL = os.getenv("ADZUNA_BASE_URL", "https://api.adzuna.com/v1/api")
+ADZUNA_COUNTRY = os.getenv("ADZUNA_COUNTRY", "in")
+
+# Jobs API (JSearch via RapidAPI — fallback)
+JSEARCH_API_KEY = os.getenv("JSEARCH_API_KEY", "")
+JSEARCH_BASE_URL = os.getenv("JSEARCH_BASE_URL", "https://jsearch.p.rapidapi.com")
+
+# Jobs API (Remotive — remote jobs, no key needed)
+REMOTIVE_ENABLED = os.getenv("REMOTIVE_ENABLED", "true").lower() == "true"
 
 # Multilingual
 TRANSLATION_ENABLED = os.getenv("TRANSLATION_ENABLED", "true").lower() == "true"

@@ -1,0 +1,25 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend/app/data:/app/app/data
+      - ./backend/app/db:/app/app/db
+    env_file:
+      - ./backend/.env.example  # Using the template file as a default if .env is missing. For production, rename to .env and use that.
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:80"  # Expose the frontend container on port 3000 as requested
+    depends_on:
+      - backend
+    restart: unless-stopped

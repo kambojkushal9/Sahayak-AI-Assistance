@@ -105,6 +105,27 @@ class Database:
                     timestamp TEXT DEFAULT CURRENT_TIMESTAMP,
                     FOREIGN KEY (session_id) REFERENCES chat_sessions(id)
                 );
+
+                -- Jobs: Saved job listings
+                CREATE TABLE IF NOT EXISTS saved_jobs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    job_id TEXT NOT NULL,
+                    title TEXT DEFAULT '',
+                    company TEXT DEFAULT '',
+                    apply_link TEXT DEFAULT '',
+                    saved_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE(user_id, job_id)
+                );
+
+                -- Resume: Cached analysis results
+                CREATE TABLE IF NOT EXISTS resume_analyses (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL UNIQUE,
+                    analysis_data TEXT DEFAULT '{}',
+                    filename TEXT DEFAULT '',
+                    analyzed_at TEXT DEFAULT CURRENT_TIMESTAMP
+                );
             """)
             conn.commit()
         finally:
@@ -391,6 +412,67 @@ class Database:
                                 (user_id, limit)).fetchall()
             return [{"id": r["id"], "profile": json.loads(r["profile_data"]),
                      "results": json.loads(r["results_summary"]), "timestamp": r["timestamp"]} for r in rows]
+        finally:
+            conn.close()
+
+    # ──────────────────────────────────────────────
+    # Saved Jobs (NEW)
+    # ──────────────────────────────────────────────
+
+    def save_job(self, user_id: str, job_id: str, title: str = "", company: str = "", apply_link: str = ""):
+        """Save a job listing for a user."""
+        conn = self._get_conn()
+        try:
+            conn.execute(
+                "INSERT OR REPLACE INTO saved_jobs (user_id, job_id, title, company, apply_link) VALUES (?, ?, ?, ?, ?)",
+                (user_id, job_id, title, company, apply_link))
+            conn.commit()
+        finally:
+            conn.close()
+
+    def remove_saved_job(self, user_id: str, job_id: str):
+        """Remove a saved job."""
+        conn = self._get_conn()
+        try:
+            conn.execute("DELETE FROM saved_jobs WHERE user_id=? AND job_id=?", (user_id, job_id))
+            conn.commit()
+        finally:
+            conn.close()
+
+    def get_saved_jobs(self, user_id: str) -> list[dict]:
+        """Get all saved jobs for a user."""
+        conn = self._get_conn()
+        try:
+            rows = conn.execute("SELECT * FROM saved_jobs WHERE user_id=? ORDER BY saved_at DESC", (user_id,)).fetchall()
+            return [dict(r) for r in rows]
+        finally:
+            conn.close()
+
+    # ──────────────────────────────────────────────
+    # Resume Analysis Cache (NEW)
+    # ──────────────────────────────────────────────
+
+    def save_resume_analysis(self, user_id: str, analysis_data: dict, filename: str = ""):
+        """Save or update resume analysis results."""
+        conn = self._get_conn()
+        try:
+            conn.execute(
+                "INSERT INTO resume_analyses (user_id, analysis_data, filename, analyzed_at) VALUES (?, ?, ?, ?) "
+                "ON CONFLICT(user_id) DO UPDATE SET analysis_data=?, filename=?, analyzed_at=?",
+                (user_id, json.dumps(analysis_data), filename, datetime.now().isoformat(),
+                 json.dumps(analysis_data), filename, datetime.now().isoformat()))
+            conn.commit()
+        finally:
+            conn.close()
+
+    def get_resume_analysis(self, user_id: str) -> dict | None:
+        """Get cached resume analysis for a user."""
+        conn = self._get_conn()
+        try:
+            row = conn.execute("SELECT * FROM resume_analyses WHERE user_id=?", (user_id,)).fetchone()
+            if row:
+                return dict(row)
+            return None
         finally:
             conn.close()
 

@@ -7,6 +7,7 @@ import GoalSelector from '../components/GoalSelector';
 import BenefitSummary from '../components/BenefitSummary';
 import MissedAlert from '../components/MissedAlert';
 import ActionPlan from '../components/ActionPlan';
+import { motion } from "framer-motion";
 
 function TypingIndicator() {
   return (
@@ -29,17 +30,15 @@ function MessageBubble({ message }) {
   const isUser = message.role === 'user';
   return (
     <div className={`flex items-start gap-3 ${isUser ? 'flex-row-reverse chat-bubble-user' : 'chat-bubble-bot'}`}>
-      <div className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 ${
-        isUser ? 'bg-gradient-to-br from-accent-emerald to-green-500' : 'bg-gradient-to-br from-primary-500 to-accent-cyan'
-      }`}>
+      <div className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 ${isUser ? 'bg-gradient-to-br from-accent-emerald to-green-500' : 'bg-gradient-to-br from-primary-500 to-accent-cyan'
+        }`}>
         {isUser ? <User className="w-4 h-4 text-white" /> : <Bot className="w-4 h-4 text-white" />}
       </div>
       <div className={`max-w-[75%] ${isUser ? 'text-right' : ''}`}>
-        <div className={`inline-block px-5 py-3 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap ${
-          isUser
-            ? 'bg-gradient-to-r from-primary-600 to-primary-500 text-white rounded-tr-md shadow-lg shadow-primary-500/20'
-            : 'glass-card rounded-tl-md text-dark-200'
-        }`}>
+        <div className={`inline-block px-5 py-3 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap ${isUser
+          ? 'bg-gradient-to-r from-primary-600 to-primary-500 text-white rounded-tr-md shadow-lg shadow-primary-500/20'
+          : 'glass-card rounded-tl-md text-dark-200'
+          }`}>
           {message.content}
         </div>
       </div>
@@ -144,11 +143,10 @@ function ChatHistorySidebar({ sessions, activeSessionId, onSelectSession, onNewC
       <div className="space-y-1 max-h-60 overflow-y-auto">
         {sessions.length > 0 ? sessions.map(session => (
           <button key={session.id} onClick={() => onSelectSession(session)}
-            className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-all duration-200 flex items-center gap-2 ${
-              session.id === activeSessionId
-                ? 'bg-primary-500/15 text-primary-300 border border-primary-500/20'
-                : 'text-dark-300 hover:bg-white/5 hover:text-white'
-            }`}>
+            className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-all duration-200 flex items-center gap-2 ${session.id === activeSessionId
+              ? 'bg-primary-500/15 text-primary-300 border border-primary-500/20'
+              : 'text-dark-300 hover:bg-white/5 hover:text-white'
+              }`}>
             <MessageSquare className="w-3 h-3 flex-shrink-0" />
             <div className="flex-1 min-w-0">
               <p className="truncate">{session.title || 'New Chat'}</p>
@@ -190,7 +188,7 @@ export default function ChatPage() {
     try {
       const data = await getUserChatSessions(userId);
       setChatSessions(data.sessions || []);
-    } catch {}
+    } catch { }
   }, [userId]);
 
   useEffect(() => { loadSessions(); }, [loadSessions]);
@@ -235,7 +233,7 @@ export default function ChatPage() {
       setMessages(msgs);
       setSessionId(session.id);
       setShowGoals(false);
-    } catch {}
+    } catch { }
   };
 
   return (
@@ -291,9 +289,9 @@ export default function ChatPage() {
                   <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                   <span className="text-xs text-dark-400">
                     {agentState === 'collecting_profile' ? 'Gathering your details...' :
-                     agentState === 'retrieving_schemes' ? 'Searching schemes...' :
-                     agentState === 'evaluating' ? 'Evaluating eligibility...' :
-                     agentState === 'explaining_results' ? 'Results ready' : 'Online'}
+                      agentState === 'retrieving_schemes' ? 'Searching schemes...' :
+                        agentState === 'evaluating' ? 'Evaluating eligibility...' :
+                          agentState === 'explaining_results' ? 'Results ready' : 'Online'}
                   </span>
                 </div>
               </div>
@@ -310,7 +308,16 @@ export default function ChatPage() {
               <GoalSelector onSelect={handleGoalSelect} language={language} />
             ) : (
               <>
-                {messages.map((msg, i) => <MessageBubble key={i} message={msg} />)}
+                {messages.map((msg, i) => (
+                  <motion.div
+                    key={i}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ type: "spring", stiffness: 120, delay: 0.05 }}
+                  >
+                    <MessageBubble message={msg} />
+                  </motion.div>
+                ))}
                 {loading && <TypingIndicator />}
               </>
             )}
